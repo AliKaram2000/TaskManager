@@ -15,7 +15,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.aeinae.taskmanager.R;
+import com.aeinae.taskmanager.controller.TaskController;
+import com.aeinae.taskmanager.models.Task;
 import com.aeinae.taskmanager.utils.Priority;
+
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -31,6 +35,10 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvTotal;
     private TextView tvCompleted;
     private TextView tvPending;
+    private EditText etTaskNumber;
+    private Button btnToggle;
+    private Button btnDelete;
+    private TaskController controller;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +49,55 @@ public class MainActivity extends AppCompatActivity {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
+        });
+        bindViews();
+        controller = new TaskController();
+        setupSpinner();
+        btnAdd.setOnClickListener(v -> {
+            String title = etTitle.getText().toString();
+            String desc = etDescription.getText().toString();
+            Priority prio = (Priority) spinnerPriority.getSelectedItem();
+            controller.addTask(title, desc, prio);
+            refreshTaskList(controller.getAllTasks());
+            clearInputs();
+            updateStats();
+        });
+        btnAll.setOnClickListener(v -> {
+            refreshTaskList(controller.getAllTasks());
+            updateStats();
+        });
+        btnHigh.setOnClickListener(v -> {
+            refreshTaskList(controller.filterByPriority(Priority.HIGH));
+            updateStats();
+        });
+        btnMedium.setOnClickListener(v -> {
+            refreshTaskList(controller.filterByPriority(Priority.MEDIUM));
+            updateStats();
+        });
+        btnLow.setOnClickListener(v -> {
+            refreshTaskList(controller.filterByPriority(Priority.LOW));
+            updateStats();
+        });
+        btnToggle.setOnClickListener(v -> {
+            String input = etTaskNumber.getText().toString();
+            if (input.isEmpty()) return;
+            int index = Integer.parseInt(input) - 1;
+            if (index < 0 || index >= controller.getAllTasks().size()) return;
+            controller.toggleTask(index);
+            refreshTaskList(controller.getAllTasks());
+            updateStats();
+            clearInputs();
+        });
+
+        btnDelete.setOnClickListener(v -> {
+            String input = etTaskNumber.getText().toString();
+            if (input.isEmpty()) return;
+            int index = Integer.parseInt(input) - 1;
+            if (index < 0 || index >= controller.getAllTasks().size()) return;
+            controller.deleteTask(index);
+            refreshTaskList(controller.getAllTasks());
+            updateStats();
+            clearInputs();
         });
     }
 
@@ -54,25 +111,54 @@ public class MainActivity extends AppCompatActivity {
         spinnerPriority.setAdapter(adapter);
     }
 
-    private void bindViews(View view) {
+    private void bindViews() {
         // Input
-        etTitle = view.findViewById(R.id.etTitle);
-        etDescription = view.findViewById(R.id.etDescription);
-        spinnerPriority = view.findViewById(R.id.spinnerPriority);
-        btnAdd = view.findViewById(R.id.btnAdd);
+        etTitle = findViewById(R.id.etTitle);
+        etDescription = findViewById(R.id.etDescription);
+        spinnerPriority = findViewById(R.id.spinnerPriority);
+        btnAdd = findViewById(R.id.btnAdd);
 
         // Stats
-        tvTotal = view.findViewById(R.id.tvTotal);
-        tvCompleted = view.findViewById(R.id.tvCompleted);
-        tvPending = view.findViewById(R.id.tvPending);
+        tvTotal = findViewById(R.id.tvTotal);
+        tvCompleted = findViewById(R.id.tvCompleted);
+        tvPending = findViewById(R.id.tvPending);
 
         // Filters
-        btnAll = view.findViewById(R.id.btnAll);
-        btnHigh = view.findViewById(R.id.btnHigh);
-        btnMedium = view.findViewById(R.id.btnMedium);
-        btnLow = view.findViewById(R.id.btnLow);
+        btnAll = findViewById(R.id.btnAll);
+        btnHigh = findViewById(R.id.btnHigh);
+        btnMedium = findViewById(R.id.btnMedium);
+        btnLow = findViewById(R.id.btnLow);
+
+        // Toggle / Delete
+        etTaskNumber = findViewById(R.id.etTaskNumber);
+        btnToggle = findViewById(R.id.btnToggle);
+        btnDelete = findViewById(R.id.btnDelete);
 
         // Task List
-        tvTasks = view.findViewById(R.id.tvTasks);
+        tvTasks = findViewById(R.id.tvTasks);
+    }
+    private void refreshTaskList(List<Task> tasks) {
+        if (tasks.isEmpty()) {
+            tvTasks.setText("No tasks yet...");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tasks.size(); i++) {
+            sb.append((i + 1)).append(". ").append(tasks.get(i).toString());
+            if (i < tasks.size() - 1) sb.append("\n");
+        }
+        tvTasks.setText(sb.toString());
+    }
+
+    private void updateStats() {
+        tvTotal.setText("Total: " + controller.getAllTasks().size());
+        tvCompleted.setText("Done: " + controller.getCompletedCount());
+        tvPending.setText("Pending: " + controller.getPendingCount());
+    }
+
+    private void clearInputs() {
+        etTitle.setText("");
+        etDescription.setText("");
+        etTaskNumber.setText("");
     }
 }
