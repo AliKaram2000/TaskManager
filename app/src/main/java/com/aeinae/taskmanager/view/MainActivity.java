@@ -12,15 +12,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.aeinae.taskmanager.R;
 import com.aeinae.taskmanager.models.Task;
-import com.aeinae.taskmanager.presenter.TaskPresenter;
 import com.aeinae.taskmanager.utils.Priority;
+import com.aeinae.taskmanager.viewmodel.TaskViewModel;
 
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity implements TaskView {
+public class MainActivity extends AppCompatActivity {
     private Spinner spinnerPriority;
     private EditText etTitle;
     private EditText etDescription;
@@ -36,8 +37,7 @@ public class MainActivity extends AppCompatActivity implements TaskView {
     private EditText etTaskNumber;
     private Button btnToggle;
     private Button btnDelete;
-    private TaskPresenter presenter;
-
+    private TaskViewModel viewModel;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -49,33 +49,38 @@ public class MainActivity extends AppCompatActivity implements TaskView {
             return insets;
         });
         bindViews();
-        presenter = new TaskPresenter(this);
+        viewModel = new ViewModelProvider(this).get(TaskViewModel.class);
+        viewModel.getAllTasks().observe(this, tasks -> {refreshTaskList(tasks);});
+        viewModel.getTotal().observe(this, total->{tvTotal.setText("Total: "+ total);});
+        viewModel.getCompleted().observe(this, completed->{tvCompleted.setText("Completed: "+ completed);});
+        viewModel.getPending().observe(this, pending->{tvPending.setText("Pending: "+ pending);});
         setupSpinner();
         btnAdd.setOnClickListener(v -> {
             String title = etTitle.getText().toString();
             String desc = etDescription.getText().toString();
             Priority prio = (Priority) spinnerPriority.getSelectedItem();
-            presenter.addTask(title, desc, prio);
+            viewModel.addTask(title, desc, prio);
+            clearAllFields();
             });
         btnAll.setOnClickListener(v -> {
-            presenter.displayAllTasks();
+            viewModel.showTasks();
         });
         btnHigh.setOnClickListener(v -> {
-            presenter.filterByPriority(Priority.HIGH);
+            viewModel.filterByPriority(Priority.HIGH);
         });
         btnMedium.setOnClickListener(v -> {
-            presenter.filterByPriority(Priority.MEDIUM);
+            viewModel.filterByPriority(Priority.MEDIUM);
         });
         btnLow.setOnClickListener(v -> {
-            presenter.filterByPriority(Priority.LOW);
+            viewModel.filterByPriority(Priority.LOW);
         });
         btnToggle.setOnClickListener(v -> {
             String id = etTaskNumber.getText().toString();
-            presenter.toggleTask(id);
+            viewModel.toggleTask(id);
          });
         btnDelete.setOnClickListener(v -> {
                 String id = etTaskNumber.getText().toString();
-                presenter.deleteTask(id);
+                viewModel.deleteTask(id);
         });
     }
     private void setupSpinner() {
@@ -125,24 +130,8 @@ public class MainActivity extends AppCompatActivity implements TaskView {
         }
         tvTasks.setText(sb.toString());
     }
-    @Override
-    public void displayAllTasks(List<Task> tasks) {
-        refreshTaskList(tasks);
-    }
-    @Override
-    public void clearFields() {
+    private void clearAllFields(){
         etTitle.setText("");
         etDescription.setText("");
-        etTaskNumber.setText("");
-    }
-    @Override
-    public void updateStates(int total, int completed, int pending) {
-        tvTotal.setText("Total: "+total);
-        tvCompleted.setText("Completed: " + completed);
-        tvPending.setText("Pending: " + pending);
-    }
-    @Override
-    public void showError(String message) {
-
     }
 }
